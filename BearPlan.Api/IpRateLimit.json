@@ -34,7 +34,7 @@
       {
         "Endpoint": "*/api/*",
         "Period": "10s",
-        "Limit": 8
+        "Limit": 15
       }
     ]
   },

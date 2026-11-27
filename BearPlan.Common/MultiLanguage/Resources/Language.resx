@@ -463,9 +463,6 @@
   <data name="Error_ConditionConflict" xml:space="preserve">
     <value>条件表达式和条件模型不能同时使用</value>
 </data>
-  <data name="Error_ConfigProviderDatabase_EnsureEnabled_Arg0" xml:space="preserve">
-    <value>请确认配置库 ID:{0} 的 Enabled 为 true</value>
-  </data>
   <data name="Error_DataAssociationExists" xml:space="preserve">
     <value>存在数据关联，请解除后再试！</value>
   </data>
@@ -495,6 +492,9 @@
     </data>
   <data name="Error_InputsDoNotMatch" xml:space="preserve">
       <value>两次输入不匹配</value>
+    </data>
+  <data name="Error_InvalidField_Arg0" xml:space="preserve">
+      <value>不支持修改的字段：{0}</value>
     </data>
   <data name="Error_InvalidPassword" xml:space="preserve">
       <value>密码错误</value>
@@ -987,6 +987,9 @@
     </data>
   <data name="User_PasswordReSetTime" xml:space="preserve">
       <value>最后修改密码时间</value>
+    </data>
+  <data name="User_Signature" xml:space="preserve">
+      <value>个性签名</value>
     </data>
   <data name="User_Username" xml:space="preserve">
       <value>用户名称</value>

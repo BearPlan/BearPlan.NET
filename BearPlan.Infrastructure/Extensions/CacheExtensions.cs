@@ -28,5 +28,7 @@ public static class CacheExtensions
         }
 
         services.AddSingleton<ICache, DistributedCache>();
+        // 无 Redis 环境：订阅能力回退到进程内实现，保证 AuthController 等强依赖方仍可激活（单实例开发场景）
+        services.AddSingleton<IRedisSubscriber, Caches.MemoryRedisSubscriber>();
     }
 }

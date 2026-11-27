@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 using BearPlan.Core.Pager;
 using BearPlan.Entity.Core.Permission.User;
 using BearPlan.Models;
-using Microsoft.AspNetCore.Http;
 
 namespace BearPlan.IBusiness.Core.Permission;
 
@@ -47,6 +46,11 @@ public interface IUserService : IBaseServices<User>
     Task<UserInfo> QueryByNameAsync(string userName);
 
     /// <summary>
+    /// 按用户名查找用户（手机号登录时手机号即用户名）
+    /// </summary>
+    Task<UserInfo> QueryByUserNameAsync(string userName);
+
+    /// <summary>
     /// 根据部门ID查找用户
     /// </summary>
     Task<List<UserDTO>> QueryByDeptIdsAsync(List<long> deptIds);
@@ -57,9 +61,14 @@ public interface IUserService : IBaseServices<User>
     Task UpdateCenterAsync(UpdateUserCenterParam param);
 
     /// <summary>
-    /// 修改密码
+    /// 修改我的密码（需验证原密码）
     /// </summary>
-    Task UpdatePasswordAsync(UpdateUserPassParam param);
+    Task UpdateMyPwdAsync(UpdateUserPassParam param);
+
+    /// <summary>
+    /// 修改用户密码（管理员操作，无须原密码）
+    /// </summary>
+    Task UpdatePwdAsync(UpdatePwdParam param);
 
     /// <summary>
     /// 修改偏好配置
@@ -74,7 +83,7 @@ public interface IUserService : IBaseServices<User>
     /// <summary>
     /// 修改头像
     /// </summary>
-    Task<string> UpdateAvatarAsync(IFormFile file);
+    Task UpdateAvatarAsync(string url);
 
     /// <summary>
     /// 修改用户角色
@@ -85,5 +94,10 @@ public interface IUserService : IBaseServices<User>
     /// 修改用户岗位
     /// </summary>
     Task UpdateUserJobAsync(UpdateUserJobParam param);
+
+    /// <summary>
+    /// 动态修改我的资料（按字段名单独更新）
+    /// </summary>
+    Task UpdateMyInfoAsync(UpdateMyInfoParam param);
     #endregion
 }

@@ -464,9 +464,6 @@
   <data name="Error_ConditionConflict" xml:space="preserve">
     <value>Conditional expressions and conditional models cannot be used simultaneously.</value>
   </data>
-  <data name="Error_ConfigProviderDatabase_EnsureEnabled_Arg0" xml:space="preserve">
-  <value>Please ensure that the Enabled for the config provider database ID:{0} is set to true</value>
-</data>
   <data name="Error_DataAssociationExists" xml:space="preserve">
   <value>Data association exists, please remove it and try again!</value>
 </data>
@@ -496,6 +493,9 @@
 </data>
   <data name="Error_InputsDoNotMatch" xml:space="preserve">
   <value>The inputs do not match</value>
+</data>
+  <data name="Error_InvalidField_Arg0" xml:space="preserve">
+  <value>Field {0} is not allowed to be modified</value>
 </data>
   <data name="Error_InvalidPassword" xml:space="preserve">
   <value>Incorrect password</value>
@@ -988,6 +988,9 @@
 </data>
   <data name="User_PasswordReSetTime" xml:space="preserve">
   <value>Last Password Reset Time</value>
+</data>
+  <data name="User_Signature" xml:space="preserve">
+  <value>Signature</value>
 </data>
   <data name="User_Username" xml:space="preserve">
   <value>Username</value>

@@ -32,18 +32,14 @@ public class ParamRequiredAttribute(params string[] parameters) : Attribute, IAc
             .ToList();
         if (needParameters.Count == 0) return;
         var service = filterContext.HttpContext.RequestServices.GetService<IHttpContextAccessor>();
-        var res = new ActionResultVm
-        {
-            Status = StatusCodes.Status400BadRequest,
-            Timestamp = DateTime.Now.ToUnixTimeStampMillisecond().ToString(),
-            Message = string.Format(Language.Arg0_required, string.Join(",", needParameters)),
-            Path = service?.HttpContext?.Request.Path.Value?.ToLower()
-        };
+
         filterContext.Result = new ContentResult
         {
-            StatusCode = StatusCodes.Status400BadRequest, Content = res.ToJson(),
-            ContentType = "application/json;charset=utf-8"
+            Content = ExcutedResult.FailedResult(string.Format(Language.Arg0_required, string.Join(",", needParameters))).ToJson(),
+            ContentType = "application/json; charset=utf-8",
+            StatusCode = StatusCodes.Status400BadRequest
         };
+
     }
 
     /// <summary>

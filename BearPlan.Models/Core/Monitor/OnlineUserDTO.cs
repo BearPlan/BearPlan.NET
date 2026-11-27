@@ -1,6 +1,6 @@
 using BearPlan.Core.Attributes;
 using BearPlan.Core.Pager;
-using BearPlan.Common.WebApp;
+using BearPlan.Core.WebApp;
 
 namespace BearPlan.Models.Core.Monitor;
 

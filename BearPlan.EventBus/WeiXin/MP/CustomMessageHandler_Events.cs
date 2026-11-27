@@ -13,16 +13,20 @@ using BearPlan.Common.Enums;
 using BearPlan.Core.Enums;
 using BearPlan.Core.Extensions;
 using BearPlan.Core.Global;
-using BearPlan.Common.WebApp;
+using BearPlan.Core.IdGenerator;
+using BearPlan.Core.WebApp;
 using BearPlan.Core;
 using BearPlan.Core.Caches;
+using BearPlan.Entity.Core.Manage;
 using BearPlan.Entity.Core.System;
+using BearPlan.IBusiness.Core.Manage;
 using BearPlan.IBusiness.Core.System;
 using Microsoft.Extensions.DependencyInjection;
 using Senparc.NeuChar.Entities;
 using Senparc.Weixin;
 using Senparc.Weixin.MP.Entities;
 using BearPlan.Common.Global;
+using System.Diagnostics;
 
 
 namespace BearPlan.EventBus.Weixin.MP
@@ -52,12 +56,14 @@ namespace BearPlan.EventBus.Weixin.MP
             // 2、如果返回不为null，则终止执行OnTextRequest或OnEventRequest，返回最终ResponseMessage
             // 3、如果是事件，则会将RequestMessageEvent自动转为RequestMessageText类型，其中RequestMessageText.Content就是RequestMessageEvent.EventKey
 
+#if DEBUG
             if (requestMessage.Content == "OneClick")
             {
                 var strongResponseMessage = CreateResponseMessage<ResponseMessageText>();
                 strongResponseMessage.Content = "您点击了底部按钮。\r\n为了测试微信软件换行bug的应对措施，这里做了一个——\r\n换行";
                 return strongResponseMessage;
             }
+#endif
             return null;//返回null，则继续执行OnTextRequest或OnEventRequest
         }
 
@@ -68,18 +74,21 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnEvent_ClickRequestAsync(RequestMessageEvent_Click requestMessage)
         {
-            var reponseMessage = CreateResponseMessage<ResponseMessageText>();
-
+#if DEBUG
+            var responseMessage = CreateResponseMessage<ResponseMessageText>();
             if (requestMessage.EventKey == "OneClick")
             {
-                reponseMessage.Content = "您点击了【单击测试】按钮";
+                responseMessage.Content = "您点击了【单击测试】按钮";
             }
             else
             {
-                reponseMessage.Content = "您点击了其他事件按钮";
+                responseMessage.Content = "您点击了其他事件按钮";
             }
-
-            return reponseMessage;
+            return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -89,9 +98,14 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnEvent_EnterRequestAsync(RequestMessageEvent_Enter requestMessage)
         {
+#if DEBUG
             var responseMessage = ResponseMessageBase.CreateFromRequestMessage<ResponseMessageText>(requestMessage);
             responseMessage.Content = "您刚才发送了ENTER事件请求。";
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -102,9 +116,14 @@ namespace BearPlan.EventBus.Weixin.MP
         public override async Task<IResponseMessageBase> OnEvent_LocationRequestAsync(RequestMessageEvent_Location requestMessage)
         {
             //这里是微信客户端（通过微信服务器）自动发送过来的位置信息
+#if DEBUG
             var responseMessage = CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "这里写什么都无所谓，比如：上帝爱你！";
             return responseMessage;//这里也可以返回null（需要注意写日志时候null的问题）
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -116,8 +135,6 @@ namespace BearPlan.EventBus.Weixin.MP
         {
       
             //通过扫描关注
-            var responseMessage = CreateResponseMessage<ResponseMessageText>();
-
             var any = await _userWinXinService.GetIQueryable(x => x.OpenId == requestMessage.FromUserName).AnyAsync();
             if (any)
             {
@@ -151,9 +168,16 @@ namespace BearPlan.EventBus.Weixin.MP
 
             // 触发扫码登录状态回推（EventKey 即二维码场景值 ticket），通知 SSE 端点推送状态
             await HandleScanLoginEventAsync(requestMessage.EventKey, requestMessage.FromUserName);
+            var responseMessage = CreateResponseMessage<ResponseMessageText>();
+#if DEBUG
+            // 调试时回显场景值，便于验证扫码回调链路
 
-            responseMessage.Content = responseMessage.Content ?? string.Format("通过扫描二维码进入，场景值：{0}", requestMessage.EventKey);
+            responseMessage.Content = string.Format("通过扫描二维码进入，场景值：{0}", requestMessage.EventKey);
 
+#else
+            // 正式环境无需向用户回显内容，返回 "success" 结束本次请求且不触发微信重试
+           responseMessage.Content = "扫码成功";
+#endif
             return responseMessage;
         }
 
@@ -165,9 +189,14 @@ namespace BearPlan.EventBus.Weixin.MP
         public override async Task<IResponseMessageBase> OnEvent_ViewRequestAsync(RequestMessageEvent_View requestMessage)
         {
             //说明：这条消息只作为接收，下面的responseMessage到达不了客户端，类似OnEvent_UnsubscribeRequest
+#if DEBUG
             var responseMessage = CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "您点击了view按钮，将打开网页：" + requestMessage.EventKey;
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -177,9 +206,14 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnEvent_MassSendJobFinishRequestAsync(RequestMessageEvent_MassSendJobFinish requestMessage)
         {
+#if DEBUG
             var responseMessage = CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "接收到了群发完成的信息。";
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -222,10 +256,17 @@ namespace BearPlan.EventBus.Weixin.MP
             {
                 // 首次关注扫码场景，EventKey 形如 qrscene_{ticket}，触发扫码登录状态回推
                 await HandleScanLoginEventAsync(requestMessage.EventKey, requestMessage.FromUserName);
+#if DEBUG
                 responseMessage.Content += "\r\n============\r\n场景值：" + requestMessage.EventKey;
+#endif
             }
             var defaultResponseMessage = base.CreateResponseMessage<ResponseMessageText>();
+#if DEBUG
             defaultResponseMessage.Content = @"感谢您的关注" + requestMessage.FromUserName;
+#else
+            // 正式环境不向用户回显 OpenId，只保留欢迎语
+            defaultResponseMessage.Content = @"感谢您的关注";
+#endif
             return defaultResponseMessage;
         }
 
@@ -254,9 +295,14 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnEvent_ScancodePushRequestAsync(RequestMessageEvent_Scancode_Push requestMessage)
         {
+#if DEBUG
             var responseMessage = base.CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "事件之扫码推事件";
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -266,9 +312,14 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnEvent_ScancodeWaitmsgRequestAsync(RequestMessageEvent_Scancode_Waitmsg requestMessage)
         {
+#if DEBUG
             var responseMessage = base.CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "事件之扫码推事件且弹出“消息接收中”提示框";
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -278,9 +329,14 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnEvent_PicPhotoOrAlbumRequestAsync(RequestMessageEvent_Pic_Photo_Or_Album requestMessage)
         {
+#if DEBUG
             var responseMessage = base.CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "事件之弹出拍照或者相册发图";
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -291,9 +347,14 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnEvent_PicSysphotoRequestAsync(RequestMessageEvent_Pic_Sysphoto requestMessage)
         {
+#if DEBUG
             var responseMessage = base.CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "事件之弹出系统拍照发图";
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -303,9 +364,14 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnEvent_PicWeixinRequestAsync(RequestMessageEvent_Pic_Weixin requestMessage)
         {
+#if DEBUG
             var responseMessage = base.CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "事件之弹出微信相册发图器";
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -315,9 +381,14 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnEvent_LocationSelectRequestAsync(RequestMessageEvent_Location_Select requestMessage)
         {
+#if DEBUG
             var responseMessage = base.CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "事件之弹出地理位置选择器";
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         #region 微信认证事件推送
@@ -372,12 +443,24 @@ namespace BearPlan.EventBus.Weixin.MP
                 }
             }
 
-            var status = weixinUser?.UserId != null
-                ? ScanLoginStatus.Confirmed
-                : ScanLoginStatus.Unbound;
+            // 未绑定（未注册）用户：生成一次性绑定凭证（真实 openId 只存服务端缓存，键为 bindToken），
+            // 状态值推 Unbound:{bindToken}，客户端收到后跳转验证码登录并携带 bindToken；
+            // LoginByPhone 凭 bindToken 换真实 openId 完成绑定——openId 不经前端传输，防伪造他人 openId 绑定。
+            // Confirmed/Expired 保持纯状态名，消费端按「冒号前状态名」解析
+            string bindToken = null;
+            if (weixinUser?.UserId == null)
+            {
+                bindToken = IdHelper.NextId().ToString();
+                await App.Cache.SetAsync(GlobalConstants.CachePrefix.WeixinScanBind + bindToken, openId,
+                    TimeSpan.FromSeconds(5000), CacheExpireType.Absolute);
+            }
+
+            var statusValue = weixinUser?.UserId != null
+                ? ScanLoginStatus.Confirmed.ToString()
+                : $"{ScanLoginStatus.Unbound}:{bindToken}";
 
             var statusKey = GlobalConstants.CachePrefix.WeixinScanStatus + ticket;
-            await App.Cache.SetAsync(statusKey, status.ToString(),
+            await App.Cache.SetAsync(statusKey, statusValue,
                 TimeSpan.FromSeconds(5000), CacheExpireType.Absolute);
 
             // 已绑定：写入一次性登录凭证，供浏览器换取 Token
@@ -386,7 +469,9 @@ namespace BearPlan.EventBus.Weixin.MP
                 var loginTicket = new WeixinScanLoginTicket
                 {
                     UserId = weixinUser.UserId.Value,
-                    ApiVersion = VersionEnum.Pc
+                    // ticket 前缀即 CreateQrcode 时的客户端类型（如 Pc_123 / Plugin_456），
+                    // 按前缀还原签发版本，保证 Token 的 ApiVersion 声明与来源端一致；解析失败兜底 Pc
+                    ApiVersion = ParseTicketVersion(ticket)
                 };
                 await App.Cache.SetAsync(
                     GlobalConstants.CachePrefix.WeixinScanLogin + ticket,
@@ -397,7 +482,7 @@ namespace BearPlan.EventBus.Weixin.MP
             // 通过 Redis Pub/Sub 通知 SSE 端点推送状态变更（跨实例生效）
             await _redisSubscriber.PublishAsync(
                 GlobalConstants.CachePrefix.WeixinScanNotify + ticket,
-                status.ToString());
+                statusValue);
         }
 
         /// <summary>
@@ -405,7 +490,25 @@ namespace BearPlan.EventBus.Weixin.MP
         /// </summary>
         private async Task HandleScanLoginEventAsync(string ticket, string openId)
         {
+            // 未关注用户扫「关注后扫码」二维码时，微信推送的 EventKey 带 qrscene_ 前缀，
+            // 剥离后才是 CreateQrcode 生成的场景值 ticket，否则缓存键对不上、SSE 推不到状态
+            if (ticket?.StartsWith("qrscene_") == true)
+            {
+                ticket = ticket["qrscene_".Length..];
+            }
+
             await NotifyScanLoginAsync(ticket, openId);
+        }
+
+        /// <summary>
+        /// 从 ticket 前缀解析客户端类型（CreateQrcode 的 ticket 格式为 {版本名}_{雪花id}）
+        /// </summary>
+        private static string ParseTicketVersion(string ticket)
+        {
+            var prefix = ticket?.Split('_')[0];
+            return Enum.TryParse<VersionEnum>(prefix, out var version)
+                ? version.ToString()
+                : VersionEnum.Pc.ToString();
         }
 
         #endregion

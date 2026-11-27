@@ -232,7 +232,7 @@ public class BaseServices<TEntity> : IBaseServices<TEntity> where TEntity : clas
     public ISugarQueryable<TEntity> GetIQueryable(Expression<Func<TEntity, bool>> whereExpression = null,
        Expression<Func<TEntity, TEntity>> selectExpression = null,
        Expression<Func<TEntity, object>> orderExpression = null, OrderByType? orderByType = null,
-       bool isClearCreateIdFilter = false, string lockString = "", int cacheDurationInSeconds = 0,
+       bool isClearCreateIdFilter = true, string lockString = "", int cacheDurationInSeconds = 0,
        bool isSplitTable = false)
     {
         var table = SugarClient.Queryable<TEntity>().WhereIF(whereExpression != null, whereExpression).WithCacheIF(cacheDurationInSeconds > 0, cacheDurationInSeconds);

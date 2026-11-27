@@ -2,14 +2,14 @@
   {
     "Id": 1,
     "UserName": "admin",
-    "NickName": "系统管理员",
-    "Email": "admin@gmail.com",
+    "NickName": "啥都会点大熊哥",
+    "Email": "617553471@qq.com",
     "isAdmin": true,
     "Enabled": true,
     "Password": "$2a$11$.WUDiK7CrAPKYJDSH9RtNuxarZ.u1llMs.8tWKbE76FU7G4j55E62",
     "DeptId": 6,
     "Phone": "15283578110",
-    "Avatar": "/uploads/file/avatar/20231010143458_1711631391147429888.png",
+    "Avatar": "/uploads/file/bear.png",
     "PasswordResetTime": null,
     "Sex": 1,
     "CreateId": 1,
@@ -19,16 +19,17 @@
     "Id": 2,
     "UserName": "guest",
     "NickName": "游客",
-    "Email": "guest@gmail.com",
+    "Email": "617553471@qq.com",
     "isAdmin": false,
     "Enabled": true,
     "Password": "$2a$11$9BhSJpUSBlfjhemHVho0vej7rOH7PVhu5bqbhRcmwJMEyyVqGLTJe",
     "DeptId": 6,
     "Phone": "15283578110",
-    "Avatar": "/uploads/file/avatar/20231010143458_1711631391147429888.png",
+    "Avatar": "/uploads/file/bear.png",
     "PasswordResetTime": null,
     "Sex": 1,
     "CreateId": 1,
     "TenantId": 1001
-  }
+  },
+ 
 ]

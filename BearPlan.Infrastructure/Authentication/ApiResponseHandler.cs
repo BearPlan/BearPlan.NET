@@ -1,15 +1,15 @@
 using System.Text.Encodings.Web;
+using BearPlan.Common.Global;
 using BearPlan.Common.MultiLanguage.Resources;
+using BearPlan.Core;
 using BearPlan.Core.Extensions;
 using BearPlan.Core.Global;
 using BearPlan.Core.Model;
-using BearPlan.Common.WebApp;
-using BearPlan.Core;
+using BearPlan.Core.WebApp;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using BearPlan.Common.Global;
 
 namespace BearPlan.Infrastructure.Authentication;
 
@@ -30,43 +30,43 @@ public class ApiResponseHandler : AuthenticationHandler<AuthenticationSchemeOpti
     {
         Response.ContentType = "application/json";
         Response.StatusCode = StatusCodes.Status401Unauthorized;
-        await Response.WriteAsync(new ActionResultVm
+        await Response.WriteAsync(ExcutedResult<object>.FailedResult(data: new
         {
             Status = StatusCodes.Status401Unauthorized,
             ActionError = new ActionError(),
             Message = Language.Sys_HttpUnauthorized,
             Path = App.HttpContext?.Request.Path.Value?.ToLower()
-        }.ToJson());
+        }, code: StatusCodes.Status401Unauthorized).ToJson());
     }
 
     protected override async Task HandleForbiddenAsync(AuthenticationProperties properties)
     {
         var loginUserInfo = await App.Cache.GetAsync<LoginUserInfo>(
-            GlobalConstants.CachePrefix.OnlineKey +
-            App.GetService<IHttpUser>().JwtToken.ToMd5String16());
+            GlobalConstants.CachePrefix.BuildOnlineKey(
+                App.HttpUser.Id, App.HttpUser.ApiVersion, App.HttpUser.DeviceId));
         if (loginUserInfo.IsNull())
         {
             Response.ContentType = "application/json";
             Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await Response.WriteAsync(new ActionResultVm
+            await Response.WriteAsync(ExcutedResult<object>.FailedResult(data: new
             {
                 Status = StatusCodes.Status401Unauthorized,
                 ActionError = new ActionError(),
                 Message = Language.Sys_HttpUnauthorized,
                 Path = App.HttpContext?.Request.Path.Value?.ToLower()
-            }.ToJson());
+            }, code: StatusCodes.Status401Unauthorized).ToJson());
         }
         else
         {
             Response.ContentType = "application/json";
             Response.StatusCode = StatusCodes.Status403Forbidden;
-            await Response.WriteAsync(new ActionResultVm
+            await Response.WriteAsync(ExcutedResult<object>.FailedResult(data: new
             {
                 Status = StatusCodes.Status403Forbidden,
                 ActionError = new ActionError(),
                 Message = Language.Sys_HttpForbidden,
                 Path = App.HttpContext?.Request.Path.Value?.ToLower()
-            }.ToJson());
+            }, code: StatusCodes.Status403Forbidden).ToJson());
         }
     }
 }

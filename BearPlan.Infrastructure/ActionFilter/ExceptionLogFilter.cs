@@ -3,7 +3,6 @@ using BearPlan.Core.Exception;
 using BearPlan.Core.Extensions;
 using BearPlan.Core.Helper;
 using BearPlan.Core.IdGenerator;
-using BearPlan.Common.WebApp;
 using BearPlan.Core.Model;
 using BearPlan.Core;
 using BearPlan.Core.ConfigOptions;
@@ -76,7 +75,7 @@ public class ExceptionLogFilter : IAsyncExceptionFilter
         {
             //记录日志
             _logger.LogError(ExceptionHelper.ErrorFormat(context.HttpContext, remoteIp, ipAddress, context.Exception,
-                App.GetService<IHttpUser>().Account,
+                App.HttpUser.Account,
                 _browserDetector.Browser?.OS, _browserDetector.Browser?.DeviceType, _browserDetector.Browser?.Name,
                 _browserDetector.Browser?.Version));
 
@@ -97,7 +96,7 @@ public class ExceptionLogFilter : IAsyncExceptionFilter
         {
             //_logger.LogCritical("LogError出错:" + e.ToString());
             LogHelper.WriteLog(ExceptionHelper.ErrorFormat(context.HttpContext, remoteIp, ipAddress, e,
-                App.GetService<IHttpUser>().Account,
+                App.HttpUser.Account,
                 _browserDetector.Browser?.OS, _browserDetector.Browser?.DeviceType, _browserDetector.Browser?.Name,
                 _browserDetector.Browser?.Version), null);
         }
@@ -126,7 +125,7 @@ public class ExceptionLogFilter : IAsyncExceptionFilter
             log = new ExceptionLog
             {
                 Id = IdHelper.NextId(),
-                CreateId = App.GetService<IHttpUser>().Id,
+                CreateId = App.HttpUser.Id,
                 CreateTime = DateTime.Now,
                 Area = routeValues["area"].IsNullOrEmpty() ? "" : App.L.R(routeValues["area"]),
                 Controller = routeValues["controller"],

@@ -4,7 +4,6 @@ using BearPlan.Core.Attributes;
 using BearPlan.Core.Extensions;
 using BearPlan.Core.Helper;
 using BearPlan.Core.IdGenerator;
-using BearPlan.Common.WebApp;
 using BearPlan.Core;
 using BearPlan.Core.Caches;
 using BearPlan.Core.Caches.Redis.MessageQueue;
@@ -110,7 +109,7 @@ public class AuditLogFilter : IAsyncActionFilter
             var remoteIp = context.HttpContext.Connection.RemoteIpAddress?.ToString() ?? "0.0.0.0";
             var ipAddress = _ipSearcher.Search(remoteIp);
             LogHelper.WriteLog(ExceptionHelper.ErrorFormat(context.HttpContext, remoteIp, ipAddress, ex,
-                App.GetService<IHttpUser>()?.Account,
+                App.HttpUser?.Account,
                 _browserDetector.Browser?.OS, _browserDetector.Browser?.DeviceType, _browserDetector.Browser?.Name,
                 _browserDetector.Browser?.Version), null);
         }
@@ -144,7 +143,7 @@ public class AuditLogFilter : IAsyncActionFilter
         var operateLog = new AuditLog
         {
             Id = IdHelper.NextId(),
-            CreateId = App.GetService<IHttpUser>().Id,
+            CreateId = App.HttpUser.Id,
             CreateTime = DateTime.Now,
             Area = area.IsNullOrEmpty() ? "" : App.L.R(area),
             Controller = controller,

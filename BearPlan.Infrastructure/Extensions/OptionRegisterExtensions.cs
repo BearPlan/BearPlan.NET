@@ -1,6 +1,6 @@
 using System.Reflection;
 using BearPlan.Core.Attributes;
-using BearPlan.Core.Global;
+using BearPlan.Infrastructure.Global;
 using BearPlan.Core.ConfigOptions.Core;
 using Microsoft.Extensions.DependencyInjection;
 

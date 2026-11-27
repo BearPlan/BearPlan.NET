@@ -112,10 +112,8 @@ namespace BearPlan.Api.Controllers.Auth
             // 6. 返回结果（新版不再使用 FixWeixinBugWeixinResult）
             string responseXml = messageHandler.ResponseDocument?.ToString()
                                  ?? messageHandler.TextResponseMessage;
-
             // 返回原始 XML 给微信（非常重要）
             return Content(responseXml, "text/xml");
-
 
         }
         /// <summary>

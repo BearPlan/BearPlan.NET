@@ -9,7 +9,6 @@ using BearPlan.Core;
 using BearPlan.Entity.Core.System;
 using BearPlan.IBusiness;
 using BearPlan.Models;
-using Microsoft.AspNetCore.Http;
 using SqlSugar;
 
 namespace BearPlan.Business.Core.System;
@@ -67,55 +66,70 @@ public class FileRecordService : BaseServices<FileRecord>, IFileRecordService
     {
         var fileList = await GetIQueryable(x => ids.Contains(x.Id)).ToListAsync();
         var result = await DeleteAsync(x => ids.Contains(x.Id));
+        var webRootPath = App.WebHostEnvironment.WebRootPath;
         foreach (var file in fileList)
         {
-            FileHelper.Delete(file.FilePath);
+            // FilePath 存的是相对访问路径，拼接站点根目录转绝对路径后再删（历史数据同样生效）
+            string absolutePath = Path.Combine(webRootPath, file.FilePath.TrimStart('/'));
+            FileHelper.Delete(absolutePath);
+            // 目录名与记录 id 相同（uploads/file/{id}/ 新结构）时整个目录一并清理；历史目录结构只删单个文件
+            string directory = Path.GetDirectoryName(absolutePath);
+            if (!string.IsNullOrEmpty(directory) && Path.GetFileName(directory) == file.Id.ToString())
+            {
+                try
+                {
+                    Directory.Delete(directory, true);
+                }
+                catch
+                {
+                    // ignored
+                }
+            }
         }
         return result;
     }
     #endregion
     #region 扩展
     /// <summary>
-    /// 上传文件
+    /// 上传文件（查重 + 存储：写盘 + 落库，IFormFile 解析在控制器层完成）
     /// </summary>
-    public async Task<long> UploadAsync(IFormFile file)
+    /// <param name="entity">已解析的文件记录（Id、FilePath 由本方法回填；Md5 为空时跳过查重）</param>
+    /// <param name="stream">文件内容流</param>
+    public async Task<long> UploadAsync(FileRecord entity, Stream stream)
     {
-        var fileExtensionName = FileHelper.GetExtensionName(file.FileName);
-        var fileTypeName = FileHelper.GetFileTypeName(fileExtensionName);
-        var fileTypeNameEn = FileHelper.GetFileTypeNameEn(fileTypeName);
-
-        string fileName = DateTime.Now.ToString("yyyyMMddHHmmss") + "_" + IdHelper.NextId() +
-                          file.FileName.Substring(Math.Max(file.FileName.LastIndexOf('.'), 0));
-
-        var prefix = App.WebHostEnvironment.WebRootPath;
-        string filePath = Path.Combine(prefix, "uploads", "file", fileTypeNameEn);
-        if (!Directory.Exists(filePath))
+        // 内容 MD5 命中已有记录（秒传）：直接返回已有 id，不写盘、不落库
+        if (!string.IsNullOrEmpty(entity.Md5))
         {
-            Directory.CreateDirectory(filePath);
+            var existing = await GetIQueryable(x => x.Md5 == entity.Md5).FirstAsync();
+            if (existing != null)
+            {
+                return existing.Id;
+            }
         }
 
-        filePath = Path.Combine(filePath, fileName);
-        await using (var fs = new FileStream(filePath, FileMode.CreateNew))
+        // 落盘前先生成记录 id：存储目录按 id 隔离（wwwroot/uploads/file/{id}/），目录内保留解析好的文件名
+        long id = IdHelper.NextId();
+
+        string recordDir = Path.Combine(App.WebHostEnvironment.WebRootPath, "uploads", "file", id.ToString());
+        if (!Directory.Exists(recordDir))
         {
-            await file.CopyToAsync(fs);
+            Directory.CreateDirectory(recordDir);
+        }
+
+        string absolutePath = Path.Combine(recordDir, entity.NewName);
+        await using (var fs = new FileStream(absolutePath, FileMode.CreateNew))
+        {
+            await stream.CopyToAsync(fs);
             fs.Flush();
         }
 
-        string relativePath = Path.GetRelativePath(prefix, filePath);
-        relativePath = "/" + relativePath.Replace("\\", "/");
-        var fileRecord = new FileRecord
-        {
-            Description = file.FileName,
-            OriginalName = file.FileName,
-            NewName = fileName,
-            FilePath = relativePath,
-            Size = FileHelper.GetFileSize(file.Length),
-            ContentType = file.ContentType,
-            ContentTypeName = fileTypeName,
-            ContentTypeNameEn = fileTypeNameEn
-        };
-        await AddAsync(fileRecord);
-        return fileRecord.Id;
+        // 存相对访问路径（/uploads/file/{id}/{fileName}），可直接作为静态资源 URL
+        entity.Id = id;
+        entity.FilePath = "/" + Path.GetRelativePath(App.WebHostEnvironment.WebRootPath, absolutePath)
+            .Replace("\\", "/");
+
+        await AddAsync(entity);
+        return entity.Id;
     }
     #endregion
 }

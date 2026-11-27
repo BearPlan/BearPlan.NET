@@ -27,9 +27,6 @@ public static class DataSeederMiddleware
                 // 优先初始化日志库
                 SeedService.InitLogDataAsync(dataContext, systemOptions.LogDataBase).Wait();
                 Thread.Sleep(500); //保证顺序输出
-                // 初始化配置库
-                SeedService.InitConfigProviderDataAsync(dataContext, systemOptions.ConfigProviderDataBase).Wait();
-                Thread.Sleep(500); //保证顺序输出
                 SeedService.InitMasterDataAsync(dataContext, systemOptions, tenantOptions).Wait();
                 if (tenantOptions.Enabled && tenantOptions.Type == TenantType.Db)
                 {

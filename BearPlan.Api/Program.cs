@@ -19,6 +19,7 @@ using BearPlan.Core.Internal;
 using BearPlan.Core.Mapping;
 using BearPlan.Infrastructure.ActionFilter;
 using BearPlan.Infrastructure.Extensions;
+using BearPlan.Infrastructure.Global;
 using BearPlan.Infrastructure.Middleware;
 using BearPlan.Core.Middleware;
 using Mapster;
@@ -67,7 +68,9 @@ builder.ConfigureApplication();
 
 // 配置服务
 builder.Services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
-builder.Services.AddSingleton<IRegister, CustomMapper>();
+// 扫描 DTO 程序集上的 [AutoMappingAttribute] 自动注册 Mapster 映射
+// 复用 GlobalType 已加载的 ModelTypes 缓存，避免 CustomMapper 重复反射
+builder.Services.AddSingleton<IRegister>(new CustomMapper(GlobalType.ModelTypes.ToArray()));
 builder.Services.AddSingleton<IMapper, Mapper>();
 builder.Services.AddSingleton(new AppSettings(builder.Configuration, builder.Environment));
 builder.Services.AddOptionRegisterSetup();
@@ -113,20 +116,13 @@ builder.Services.AddControllers(options =>
     .AddControllersAsServices()
      .ConfigureApiBehaviorOptions(options =>
      {
-         // 全局拦截模型验证失败响应
+         // 全局拦截模型验证失败响应，复用项目统一的 ActionError 结构，与 ApiResponseHandler / ExceptionLogFilter 等响应出口保持一致
          options.InvalidModelStateResponseFactory = context =>
          {
-             // 组装完整错误信息：字段-错误消息数组
-             var errorDic = context.ModelState
-                 .Where(kvp => kvp.Value.Errors.Any())
-                 .ToDictionary(
-                     kvp => kvp.Key,
-                     kvp => kvp.Value.Errors.Select(e => e.ErrorMessage).ToArray()
-                 );
-
-             // 构造统一返回体，附带完整校验错误详情
-             var apiResult = ExcutedResult<Dictionary<string, string[]>>.FailedResult(data: errorDic, msg:"参数校验失败");
-             // 返回400状态码 + 自定义JSON结构
+             // 复用 Ext.ModelState.cs 中的 GetErrors 扩展，将 ModelState 转为 ActionError
+             var actionError = context.ModelState.GetErrors();
+             // 构造统一返回体，返回400状态码 + 自定义JSON结构
+             var apiResult = ExcutedResult<ActionError>.FailedResult(data: actionError, msg: "参数校验失败");
              return new BadRequestObjectResult(apiResult);
          };
      })

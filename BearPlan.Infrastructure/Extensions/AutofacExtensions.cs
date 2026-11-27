@@ -1,6 +1,6 @@
 using BearPlan.Business;
 using BearPlan.Core.DI;
-using BearPlan.Core.Global;
+using BearPlan.Infrastructure.Global;
 using BearPlan.Core;
 using BearPlan.Core.Aop;
 using BearPlan.Infrastructure.Aop;

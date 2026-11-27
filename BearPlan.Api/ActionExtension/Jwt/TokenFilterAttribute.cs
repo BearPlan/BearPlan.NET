@@ -1,6 +1,9 @@
 using System;
 using System.Threading.Tasks;
+using BearPlan.Core.Extensions;
+using BearPlan.Core.Model;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace BearPlan.Api.ActionExtension.Jwt;
@@ -43,7 +46,12 @@ public class TokenFilterAttribute : BaseActionFilter
         }
         catch (Exception ex)
         {
-            context.Result = Error(ex.Message, StatusCodes.Status500InternalServerError);
+            context.Result = new ContentResult
+            {
+                Content = ExcutedResult.FailedResult(ex.Message, StatusCodes.Status500InternalServerError).ToJson(),
+                ContentType = "application/json; charset=utf-8",
+                StatusCode = StatusCodes.Status500InternalServerError
+            };
         }
 
         await Task.CompletedTask;

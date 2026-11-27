@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using BearPlan.Common.Enums;
 using BearPlan.Core.Enums;
 using BearPlan.Core.Entity;
+using BearPlan.Core.Extensions;
 using BearPlan.Entity.Core.Permission.User;
 using BearPlan.Entity.Core.Permission;
+using BearPlan.Entity.Core.System;
 using SqlSugar;
 
 namespace BearPlan.Entity.Core.Permission.Role
@@ -40,6 +42,24 @@ namespace BearPlan.Entity.Core.Permission.Role
         /// 角色代码
         /// </summary>
         public string AuthCode { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 权限作用范围（端集合 JSON 数组字符串，如 [1,2]；落库真身，请求绑定以此字段为准）。
+        /// 可空：null/空串表示全端生效（见 PermissionService 过滤逻辑），且前端提交不带 versions 时 DTO 会回写 null
+        /// </summary>
+        public string VersionString { get; set; }
+
+        /// <summary>
+        /// 权限作用范围端集合（与 <see cref="VersionString"/> 双向映射，不落库；空集合表示未配置）。
+        /// 注意：Newtonsoft 反序列化对 getter 返回实例的 List 属性走「填充」语义不调 setter，
+        /// 请求侧 versions 数组不会回写 <see cref="VersionString"/>，由前端提交时同步该字符串
+        /// </summary>
+        [SugarColumn(IsIgnore = true)]
+        public List<VersionEnum> Versions
+        {
+            get { return VersionString?.ToObject<List<VersionEnum>>() ?? []; }
+            set { VersionString = value.ToJson(); }
+        }
 
         /// <summary>
         /// 菜单集合

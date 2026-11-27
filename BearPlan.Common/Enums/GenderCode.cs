@@ -5,6 +5,7 @@ namespace BearPlan.Common.Enums;
 /// </summary>
 public enum SexEnum
 {
+    未知=0,
     /// <summary>
     /// 男
     /// </summary>

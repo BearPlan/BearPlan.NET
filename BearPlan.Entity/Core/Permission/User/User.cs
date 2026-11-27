@@ -26,6 +26,12 @@ namespace BearPlan.Entity.Core.Permission.User
         public string NickName { get; set; }
 
         /// <summary>
+        /// 个性签名
+        /// </summary>
+        [SugarColumn(Length = 200)]
+        public string Signature { get; set; } = string.Empty;
+
+        /// <summary>
         /// 邮箱
         /// </summary>
         public string Email { get; set; }

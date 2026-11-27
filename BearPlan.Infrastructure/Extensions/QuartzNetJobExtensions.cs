@@ -1,5 +1,5 @@
 using System.Reflection;
-using BearPlan.Core.Global;
+using BearPlan.Infrastructure.Global;
 using BearPlan.TaskService.Service;
 using Microsoft.Extensions.DependencyInjection;
 using Quartz;

@@ -4,7 +4,7 @@ using System.Text;
 using BearPlan.Core.Enums;
 using BearPlan.Core.Extensions;
 using BearPlan.Core.Global;
-using BearPlan.Common.WebApp;
+using BearPlan.Core.WebApp;
 using BearPlan.Core;
 using BearPlan.Core.ConfigOptions;
 using BearPlan.Models.Auth;
@@ -45,6 +45,7 @@ public class TokenService : ITokenService
         var signinCredentials =
             new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtAuthOptions.SecurityKey)),
                 SecurityAlgorithms.HmacSha256);
+        // 签发基准时间用当前时间；此前误加 AddHours(-12) 与配置 Expires=12 相抵，token 实际有效期仅剩 10 秒
         var nowTime = DateTime.Now;
         if (refreshTime == 0)
         {
@@ -60,7 +61,8 @@ public class TokenService : ITokenService
             new(AuthConstants.JwtClaimTypes.Iat, nowTime.ToUnixTimeStampMillisecond().ToString()),
             new(AuthConstants.JwtClaimTypes.Ip, loginUserInfo.Ip),
             new(AuthConstants.JwtClaimTypes.RefreshTime, refreshTime.toString()),
-            new(AuthConstants.JwtClaimTypes.ApiVersion, loginUserInfo.ApiVersion.ToString()),
+            new(AuthConstants.JwtClaimTypes.ApiVersion, loginUserInfo.ApiVersion ?? string.Empty),
+            new(AuthConstants.JwtClaimTypes.DeviceId, loginUserInfo.DeviceId ?? string.Empty),
         };
         var identity = new ClaimsIdentity(AuthConstants.JwtTokenType);
         identity.AddClaims(cls);
@@ -87,6 +89,7 @@ public class TokenService : ITokenService
                 {
                     UserId = loginUserInfo.UserId,
                     ApiVersion = loginUserInfo.ApiVersion,
+                    DeviceId = loginUserInfo.DeviceId,
                     ExpiresAt = expires
                 },
                 TimeSpan.FromSeconds(jwtAuthOptions.RefreshTokenExpires * 3600),
@@ -108,12 +111,13 @@ public class TokenService : ITokenService
         // ----------------- Login Mode -----------------
         await App.Cache.SetAsync(
                   GlobalConstants.CachePrefix.RefreshKey + refreshToken,
-                  new RefreshTokenCacheModel
-                  {
-                      UserId = loginUserInfo.UserId,
-                      ApiVersion = loginUserInfo.ApiVersion,
-                      ExpiresAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + jwtAuthOptions.RefreshTokenExpires * 3600L
-                  },
+                new RefreshTokenCacheModel
+                {
+                    UserId = loginUserInfo.UserId,
+                    ApiVersion = loginUserInfo.ApiVersion,
+                    DeviceId = loginUserInfo.DeviceId,
+                    ExpiresAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + jwtAuthOptions.RefreshTokenExpires * 3600L
+                },
                   TimeSpan.FromSeconds(jwtAuthOptions.RefreshTokenExpires * 3600),
                   CacheExpireType.Absolute
          );

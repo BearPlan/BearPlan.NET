@@ -159,9 +159,14 @@ namespace BearPlan.EventBus.Weixin.MP
 
         public override async Task<IResponseMessageBase> OnShortVideoRequestAsync(RequestMessageShortVideo requestMessage)
         {
+#if DEBUG
             var responseMessage = this.CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "您刚才发送的是小视频";
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -171,6 +176,7 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnImageRequestAsync(RequestMessageImage requestMessage)
         {
+#if DEBUG
             //一隔一返回News或Image格式
             if (base.GlobalMessageContext.GetMessageContext(requestMessage).RequestMessages.Count() % 2 == 0)
             {
@@ -199,6 +205,10 @@ namespace BearPlan.EventBus.Weixin.MP
                 responseMessage.Image.MediaId = requestMessage.MediaId;
                 return responseMessage;
             }
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -208,6 +218,7 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnVoiceRequestAsync(RequestMessageVoice requestMessage)
         {
+#if DEBUG
             var responseMessage = CreateResponseMessage<ResponseMessageMusic>();
             //上传缩略图
             //var accessToken = Containers.AccessTokenContainer.TryGetAccessToken(appId, appSecret);
@@ -231,6 +242,10 @@ namespace BearPlan.EventBus.Weixin.MP
             }
 
             return responseMessage;
+#else
+            // 正式环境跳过演示用的素材上传与客服消息推送
+            return new SuccessResponseMessage();
+#endif
         }
         /// <summary>
         /// 处理视频请求
@@ -239,6 +254,7 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnVideoRequestAsync(RequestMessageVideo requestMessage)
         {
+#if DEBUG
             var responseMessage = CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "您发送了一条视频信息，ID：" + requestMessage.MediaId;
 
@@ -269,6 +285,10 @@ namespace BearPlan.EventBus.Weixin.MP
             #endregion
 
             return responseMessage;
+#else
+            // 正式环境跳过演示用的素材下载/上传与回推
+            return new SuccessResponseMessage();
+#endif
         }
 
 
@@ -279,16 +299,22 @@ namespace BearPlan.EventBus.Weixin.MP
         /// <returns></returns>
         public override async Task<IResponseMessageBase> OnLinkRequestAsync(RequestMessageLink requestMessage)
         {
+#if DEBUG
             var responseMessage = ResponseMessageBase.CreateFromRequestMessage<ResponseMessageText>(requestMessage);
             responseMessage.Content = string.Format(@"您发送了一条连接信息：
 Title：{0}
 Description:{1}
 Url:{2}", requestMessage.Title, requestMessage.Description, requestMessage.Url);
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         public override async Task<IResponseMessageBase> OnFileRequestAsync(RequestMessageFile requestMessage)
         {
+#if DEBUG
             var responseMessage = requestMessage.CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = string.Format(@"您发送了一个文件：
 文件名：{0}
@@ -296,6 +322,10 @@ Url:{2}", requestMessage.Title, requestMessage.Description, requestMessage.Url);
 大小：{2}
 MD5:{3}", requestMessage.Title, requestMessage.Description, requestMessage.FileTotalLen, requestMessage.FileMd5);
             return responseMessage;
+#else
+            // 正式环境不回复演示内容
+            return new SuccessResponseMessage();
+#endif
         }
 
         /// <summary>
@@ -324,9 +354,14 @@ MD5:{3}", requestMessage.Title, requestMessage.Description, requestMessage.FileT
             * return responseMessage;
             */
 
+#if DEBUG
             var responseMessage = this.CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = $"这条消息来自DefaultResponseMessage。\r\n您收到这条消息，表明该公众号没有对【{requestMessage.MsgType}】类型做处理。";
             return responseMessage;
+#else
+            // 正式环境对未处理的消息类型静默应答，不向用户暴露技术提示
+            return new SuccessResponseMessage();
+#endif
         }
 
 
@@ -338,12 +373,15 @@ MD5:{3}", requestMessage.Title, requestMessage.Description, requestMessage.FileT
              * 如果不重写此方法，遇到未知的请求类型将会抛出异常（v14.8.3 之前的版本就是这么做的）
              */
             var msgType = Senparc.NeuChar.Helpers.MsgTypeHelper.GetRequestMsgTypeString(requestMessage.RequestDocument);
+            // 未知类型的日志在正式环境也保留，仅调试回复文本限定 DEBUG
+            WeixinTrace.SendCustomLog("未知请求消息类型", requestMessage.RequestDocument.ToString());//记录到日志中
+#if DEBUG
             var responseMessage = this.CreateResponseMessage<ResponseMessageText>();
             responseMessage.Content = "未知消息类型：" + msgType;
-
-            WeixinTrace.SendCustomLog("未知请求消息类型", requestMessage.RequestDocument.ToString());//记录到日志中
-
             return responseMessage;
+#else
+            return new SuccessResponseMessage();
+#endif
         }
 
         #region 重写执行过程

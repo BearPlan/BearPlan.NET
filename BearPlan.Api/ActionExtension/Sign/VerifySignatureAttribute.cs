@@ -1,16 +1,18 @@
 using System;
 using System.Threading.Tasks;
+using BearPlan.Common.Global;
+using BearPlan.Common.MultiLanguage.Resources;
+using BearPlan.Core;
 using BearPlan.Core.Extensions;
 using BearPlan.Core.Global;
-using BearPlan.Core;
+using BearPlan.Core.Model;
 using BearPlan.Core.Utils;
 using BearPlan.IBusiness;
 using BearPlan.Models;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
-using BearPlan.Common.Global;
-using BearPlan.Common.MultiLanguage.Resources;
 
 namespace BearPlan.Api.ActionExtension.Sign;
 
@@ -34,27 +36,51 @@ public class VerifySignatureAttribute : BaseActionFilter
         var appId = request.Headers["appId"].ToString();
         if (appId.IsNullOrEmpty())
         {
-            filterContext.Result = Error(string.Format(Language.Arg0_required, "appId"));
+            filterContext.Result = new ContentResult
+            {
+                Content = ExcutedResult.FailedResult(string.Format(Language.Arg0_required, "appId")).ToJson(),
+                ContentType = "application/json; charset=utf-8",
+                StatusCode = StatusCodes.Status400BadRequest
+            };
+
             return;
         }
 
         var time = request.Headers["time"].ToString();
         if (time.IsNullOrEmpty())
         {
-            filterContext.Result = Error(string.Format(Language.Arg0_required, "time"));
+            filterContext.Result = new ContentResult
+            {
+                Content = ExcutedResult.FailedResult(string.Format(Language.Arg0_required, "time")).ToJson(),
+                ContentType = "application/json; charset=utf-8",
+                StatusCode = StatusCodes.Status400BadRequest
+            };
             return;
         }
 
         if (time.ToDateTime() < DateTime.Now.AddMinutes(-5) || time.ToDateTime() > DateTime.Now.AddMinutes(5))
         {
-            filterContext.Result = Error("time过期");
+            filterContext.Result = new ContentResult
+            {
+                Content = ExcutedResult.FailedResult("time过期").ToJson(),
+                ContentType = "application/json; charset=utf-8",
+                StatusCode = StatusCodes.Status400BadRequest
+            };
+
             return;
         }
 
         var guid = request.Headers["guid"].ToString();
         if (guid.IsNullOrEmpty())
         {
-            filterContext.Result = Error(string.Format(Language.Arg0_required, "guid"));
+
+
+            filterContext.Result = new ContentResult
+            {
+                Content = ExcutedResult.FailedResult(string.Format(Language.Arg0_required, "guid")).ToJson(),
+                ContentType = "application/json; charset=utf-8",
+                StatusCode = StatusCodes.Status400BadRequest
+            };
             return;
         }
 
@@ -65,7 +91,12 @@ public class VerifySignatureAttribute : BaseActionFilter
         }
         else
         {
-            filterContext.Result = Error(Language.Error_DuplicateCallNotAllowed);
+            filterContext.Result = new ContentResult
+            {
+                Content = ExcutedResult.FailedResult(Language.Error_DuplicateCallNotAllowed).ToJson(),
+                ContentType = "application/json; charset=utf-8",
+                StatusCode = StatusCodes.Status400BadRequest
+            };
             return;
         }
 
@@ -75,7 +106,12 @@ public class VerifySignatureAttribute : BaseActionFilter
         var sign = request.Headers["sign"].ToString();
         if (sign.IsNullOrEmpty())
         {
-            filterContext.Result = Error(string.Format(Language.Arg0_required, "sign"));
+            filterContext.Result = new ContentResult
+            {
+                Content = ExcutedResult.FailedResult(string.Format(Language.Arg0_required, "sign")).ToJson(),
+                ContentType = "application/json; charset=utf-8",
+                StatusCode = StatusCodes.Status400BadRequest
+            };
             return;
         }
 
@@ -87,9 +123,14 @@ public class VerifySignatureAttribute : BaseActionFilter
             {
                 AppId = appId
             };
-            filterContext.Result =
-                Error(ValidationError.NotExist(param, nameof(Language.Sys_AppSecret),
-                    nameof(param.AppId)));
+            filterContext.Result = new ContentResult
+            {
+                Content = ExcutedResult.FailedResult(ValidationError.NotExist(param, nameof(Language.Sys_AppSecret),
+                    nameof(param.AppId))).ToJson(),
+                ContentType = "application/json; charset=utf-8",
+                StatusCode = StatusCodes.Status400BadRequest
+            };
+
             return;
         }
 
@@ -102,7 +143,12 @@ public class VerifySignatureAttribute : BaseActionFilter
                         body:{body}
                         Pass in sign{sign}
                         Correct sign:{newSign}";
-            filterContext.Result = Error(msg);
+            filterContext.Result = new ContentResult
+            {
+                Content = ExcutedResult.FailedResult(msg).ToJson(),
+                ContentType = "application/json; charset=utf-8",
+                StatusCode = StatusCodes.Status400BadRequest
+            };
         }
     }
 

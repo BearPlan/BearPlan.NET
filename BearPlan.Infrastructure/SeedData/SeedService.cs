@@ -3,7 +3,7 @@ using System.Text;
 using BearPlan.Core.Attributes;
 using BearPlan.Core.ClassLibrary;
 using BearPlan.Core.Enums;
-using BearPlan.Core.Global;
+using BearPlan.Infrastructure.Global;
 using BearPlan.Core.Helper;
 using BearPlan.Core.Model;
 using BearPlan.Core.ConfigOptions;
@@ -30,7 +30,6 @@ namespace BearPlan.Infrastructure.SeedData
         /// </summary>
         public static bool MasterDbReady { get; private set; }
         public static bool LogDbReady { get; private set; }
-        public static bool ConfigProviderDbReady { get; private set; }
         public static bool TenantDbReady { get; private set; }
 
         /// <summary>
@@ -66,7 +65,6 @@ namespace BearPlan.Infrastructure.SeedData
                     .Where(x => x.GetCustomAttribute<SugarTable>() != null &&
                                 !x.GetInterfaces().Contains(typeof(ITenantEntity)) &&
                                 x.GetCustomAttribute<LogDataBaseAttribute>() == null &&
-                                x.GetCustomAttribute<ConfigProviderDataBaseAttribute>() == null &&
                                 x.GetCustomAttribute<MultiDbTenantAttribute>() == null).ToList();
                 if (tenantOptions.Type == TenantType.Id)
                 {
@@ -362,6 +360,8 @@ namespace BearPlan.Infrastructure.SeedData
 
                 #endregion
 
+
+
                 #region 租户
 
                 if (!await dataContext.Db.Queryable<Tenant>().AnyAsync())
@@ -437,53 +437,6 @@ namespace BearPlan.Infrastructure.SeedData
 
 
         /// <summary>
-        /// 初始化配置库
-        /// </summary>
-        /// <param name="dataContext"></param>
-        /// <param name="configProviderDataBase"></param>
-        /// <exception cref="Exception"></exception>
-        public static Task InitConfigProviderDataAsync(DataContext dataContext, string configProviderDataBase)
-        {
-            if (!dataContext.Db.IsAnyConnection(configProviderDataBase))
-            {
-                throw new ApplicationException("未配置配置数据库，请检查DataConnection节点配置");
-            }
-
-
-            var configProviderDb = dataContext.Db.GetConnectionScope(configProviderDataBase);
-            if (configProviderDb.CurrentConnectionConfig.DbType != DbType.Oracle)
-            {
-                configProviderDb.DbMaintenance.CreateDatabase();
-            }
-            else
-            {
-                throw new Exception("sqlSugar不支持Oracle使用代码建库,请先建库后注释该代码重新启动！");
-            }
-
-
-            var configProviderEntityList = GlobalType.EntityTypes
-                .Where(x => x.GetCustomAttribute<SugarTable>() != null &&
-                            x.GetCustomAttribute<ConfigProviderDataBaseAttribute>() != null).ToList();
-
-
-            // 无条件执行 CodeFirst 同步：已存在的表同步结构（实体已声明 IsDisabledDelete 禁止删列）
-            configProviderEntityList.ForEach(entity =>
-            {
-                if (entity.GetCustomAttribute<SplitTableAttribute>() != null)
-                {
-                    configProviderDb.CodeFirst.SplitTables().InitTables(entity);
-                }
-                else
-                {
-                    configProviderDb.CodeFirst.InitTables(entity);
-                }
-            });
-            ConfigProviderDbReady = true;
-            return Task.FromResult(Task.CompletedTask);
-        }
-
-
-        /// <summary>
         /// 初始化租户库
         /// </summary>
         /// <param name="dataContext"></param>
@@ -547,5 +500,6 @@ namespace BearPlan.Infrastructure.SeedData
             ConsoleHelper.WriteLine("Tenant database initialization successful！", ConsoleColor.Green);
             TenantDbReady = true;
         }
+
     }
 }

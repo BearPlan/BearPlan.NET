@@ -5,7 +5,6 @@ using BearPlan.Core.Extensions;
 using BearPlan.Core.Helper;
 using BearPlan.Core.Helper.Serilog;
 using BearPlan.Core.IdGenerator;
-using BearPlan.Common.WebApp;
 using BearPlan.Core.Model;
 using BearPlan.Core;
 using BearPlan.Core.Caches.SqlSugar;
@@ -54,12 +53,6 @@ public static class SqlSugarExtensions
         {
             throw new Exception(string.Format(Language.Error_LogDatabase_EnsureEnabled_Arg0,
                 systemOptions.LogDataBase));
-        }
-
-        if (allConnectionItem.All(x => x.ConnId != systemOptions.ConfigProviderDataBase))
-        {
-            throw new Exception(string.Format(Language.Error_ConfigProviderDatabase_EnsureEnabled_Arg0,
-                systemOptions.ConfigProviderDataBase));
         }
 
 
@@ -137,7 +130,7 @@ public static class SqlSugarExtensions
             db =>
             {
                 // 仅排除日志库：审计日志为分表，且需记录所有用户操作，不应套用软删除/数据权限过滤器。
-                // 配置库（ConfigProviderDataBase）属于业务库，必须保留 DataExecuting（自动赋 Id/时间戳）与过滤器。
+                // 业务库（主库/租户库）必须保留 DataExecuting（自动赋 Id/时间戳）与过滤器。
                 allConnectionConfig.Where(x => x.ConfigId.ToString() != systemOptions.LogDataBase).ForEach(config =>
                 {
                     var sugarScopeProvider = db.GetConnectionScope((string)config.ConfigId);
@@ -193,7 +186,7 @@ public static class SqlSugarExtensions
     /// <param name="entityInfo"></param>
     private static void DataExecuting(object value, DataFilterModel entityInfo)
     {
-        var httpUser = App.GetService<IHttpUser>();
+        var httpUser = App.HttpUser;
         if (entityInfo.EntityValue is RootKey<long> { Id: 0 } rootEntity)
         {
             rootEntity.Id = IdHelper.NextId();
@@ -317,7 +310,7 @@ public static class SqlSugarExtensions
                 return;
             }
 
-            var httpUser = App.GetService<IHttpUser>();
+            var httpUser = App.HttpUser;
             var sqlMsg =
                 $"执行DB--> 操作用户:[{httpUser.Account}] 操作类型:[{operate}] 数据库ID:[{configId}] {UtilMethods.GetNativeSql(sql, pars)}";
             if (systemOptions.RunMode == RunMode.Dev && middlewareOptions.MiniProfiler)
@@ -358,7 +351,7 @@ public static class SqlSugarExtensions
                 return;
             }
 
-            var httpUser = App.GetService<IHttpUser>();
+            var httpUser = App.HttpUser;
             var sqlMsg =
                 $"执行DB--> 操作用户:[{httpUser.Account}] 操作类型:[{operate}] 数据库ID:[{configId}] {UtilMethods.GetNativeSql(sql, pars)}[耗时]:{ado.SqlExecutionTime.TotalMilliseconds}ms";
             if (systemOptions.RunMode == RunMode.Dev && middlewareOptions.MiniProfiler)
@@ -405,7 +398,7 @@ public static class SqlSugarExtensions
     /// </summary>
     private static void ConfiguringTenantFilter(this SqlSugarScopeProvider db)
     {
-        var httpUser = App.GetService<IHttpUser>();
+        var httpUser = App.HttpUser;
         if (httpUser.IsNotNull() && httpUser.TenantId > 0)
         {
             db.QueryFilter.AddTableFilter<ITenantEntity>(it => it.TenantId == httpUser.TenantId);
@@ -422,7 +415,7 @@ public static class SqlSugarExtensions
     /// <param name="db"></param>
     private static void ConfiguringUserDataScopeFilter(this SqlSugarScopeProvider db)
     {
-        var httpUser = App.GetService<IHttpUser>();
+        var httpUser = App.HttpUser;
         if (httpUser.IsNull() || httpUser.Id <= 0) return;
         var dataScopeService = App.GetService<IDataScopeService>();
         if (dataScopeService == null) return;

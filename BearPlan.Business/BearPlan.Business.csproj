@@ -12,6 +12,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AlibabaCloud.SDK.Dysmsapi20170525" Version="4.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\BearPlan.Core\BearPlan.Core.csproj" />
     <ProjectReference Include="..\BearPlan.Common\BearPlan.Common.csproj" />
     <ProjectReference Include="..\BearPlan.IBusiness\BearPlan.IBusiness.csproj" />

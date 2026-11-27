@@ -55,6 +55,33 @@ namespace BearPlan.Models.Auth;
         [Display(Name = "Sys_CaptchaId")]
         public string CaptchaId { get; set; } = string.Empty;
     }
+
+    /// <summary>
+    /// 手机号验证码登录入参
+    /// </summary>
+    public class PhoneLoginParam
+    {
+        /// <summary>
+        /// 手机号
+        /// </summary>
+        [Display(Name = "User_Phone")]
+        [Required(ErrorMessage = "{0}required")]
+        public string Phone { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 短信验证码
+        /// </summary>
+        [Display(Name = "Sys_SmsCode")]
+        [Required(ErrorMessage = "{0}required")]
+        public string Code { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 微信扫码绑定凭证（扫码回调经 SSE 下发的一次性 token；登录成功后凭它换取真实 openId 绑定微信，
+        /// 真实 openId 不经前端传输，防止伪造他人 openId 绑定）
+        /// </summary>
+        [Display(Name = "Sys_BindToken")]
+        public string OpenId { get; set; } = string.Empty;
+    }
 public class LoginDTO
 {
     public JwtUserInfo User { get; set; } = null!;

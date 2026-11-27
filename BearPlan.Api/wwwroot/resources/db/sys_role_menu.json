@@ -45,15 +45,7 @@
   },
   {
     "RoleId": 1,
-    "MenuId": 12
-  },
-  {
-    "RoleId": 1,
     "MenuId": 13
-  },
-  {
-    "RoleId": 1,
-    "MenuId": 14
   },
   {
     "RoleId": 1,
@@ -117,6 +109,30 @@
   },
   {
     "RoleId": 1,
-    "MenuId": 31
+    "MenuId": 32
+  },
+  {
+    "RoleId": 1,
+    "MenuId": 36
+  },
+  {
+    "RoleId": 1,
+    "MenuId": 37
+  },
+  {
+    "RoleId": 1,
+    "MenuId": 38
+  },
+  {
+    "RoleId": 1,
+    "MenuId": 39
+  },
+  {
+    "RoleId": 1,
+    "MenuId": 40
+  },
+  {
+    "RoleId": 1,
+    "MenuId": 41
   }
 ]

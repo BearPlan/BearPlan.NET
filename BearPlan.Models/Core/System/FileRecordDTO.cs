@@ -68,6 +68,12 @@ namespace BearPlan.Models.Core.System{
         /// </summary>
         [SugarColumn(IsNullable = true)]
         public string Size { get; set; }
+
+        /// <summary>
+        /// 业务场景（上传时携带，用于追溯具体业务来源）
+        /// </summary>
+        [SugarColumn(IsNullable = true)]
+        public string Scene { get; set; }
     }
 
     /// <summary>

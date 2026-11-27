@@ -1,4 +1,4 @@
-﻿using BearPlan.Common.WebApp;
+﻿using BearPlan.Core.WebApp;
 using BearPlan.Models.Auth;
 
 namespace BearPlan.Infrastructure.Authentication;

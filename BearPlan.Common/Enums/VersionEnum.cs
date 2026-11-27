@@ -19,4 +19,6 @@ public enum VersionEnum
     [Display(Name = "移动端/微信小程序/钉钉/H5")]
     App = 2,
 
+    [Display(Name = "官网")]
+    Site = 3
 }

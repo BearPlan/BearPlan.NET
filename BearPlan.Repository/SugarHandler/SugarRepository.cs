@@ -1,7 +1,7 @@
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using BearPlan.Common.WebApp;
+using BearPlan.Core.WebApp;
 using BearPlan.Core.Attributes;
 using BearPlan.Core.Extensions;
 using BearPlan.Core.Global;
@@ -25,13 +25,6 @@ public class SugarRepository<TEntity> : ISugarRepository<TEntity> where TEntity 
         if (logDbAttribute != null)
         {
             SugarClient = sqlSugarScope.GetConnectionScope(AppSettings.GetValue<string>("System", "LogDataBase"));
-            return;
-        }
-
-        var configProviderDbAttribute = typeof(TEntity).GetCustomAttribute<ConfigProviderDataBaseAttribute>();
-        if (configProviderDbAttribute != null)
-        {
-            SugarClient = sqlSugarScope.GetConnectionScope(AppSettings.GetValue<string>("System", "ConfigProviderDataBase"));
             return;
         }
 

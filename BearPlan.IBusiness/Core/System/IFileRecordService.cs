@@ -1,9 +1,9 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using BearPlan.Core.Pager;
 using BearPlan.Entity.Core.System;
 using BearPlan.Models;
-using Microsoft.AspNetCore.Http;
 
 namespace BearPlan.IBusiness.Core.System;
 
@@ -40,8 +40,10 @@ public interface IFileRecordService : IBaseServices<FileRecord>
     #endregion
     #region 扩展
     /// <summary>
-    /// 上传文件
+    /// 上传文件（内容 MD5 查重命中直接复用已有 id，IFormFile 解析在控制器层完成）
     /// </summary>
-    Task<long> UploadAsync(IFormFile file);
+    /// <param name="entity">已解析的文件记录（Id、FilePath 由存储层回填；Md5 为空时跳过查重）</param>
+    /// <param name="stream">文件内容流</param>
+    Task<long> UploadAsync(FileRecord entity, Stream stream);
     #endregion
 }

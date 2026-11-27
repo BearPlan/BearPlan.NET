@@ -2,18 +2,17 @@ using BearPlan.Core.Attributes;
 using BearPlan.Core.Enums;
 using BearPlan.Core.Extensions;
 using BearPlan.Core.Global;
-using BearPlan.Common.WebApp;
+using BearPlan.Core.WebApp;
 using BearPlan.Core;
 using BearPlan.Core.ConfigOptions;
+using BearPlan.Common.Enums;
 using BearPlan.IBusiness;
-using IP2Region.Net.Abstractions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Shyjus.BrowserDetection;
 using BearPlan.Common.Global;
 
 namespace BearPlan.Infrastructure.Authentication;
@@ -32,8 +31,7 @@ public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IUserService _userService;
     private readonly ISettingService _settingService;
-    private readonly IBrowserDetector _browserDetector;
-    private readonly ISearcher _ipSearcher;
+    private readonly IOnlineUserService _onlineUserService;
     private readonly ITokenBlacklistService _tokenBlacklistService;
     private readonly ILogger<PermissionHandler> _logger;
 
@@ -45,13 +43,12 @@ public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
     /// <param name="permissionService"></param>
     /// <param name="userService"></param>
     /// <param name="settingService"></param>
-    /// <param name="browserDetector"></param>
-    /// <param name="searcher"></param>
+    /// <param name="onlineUserService"></param>
     /// <param name="tokenBlacklistService"></param>
     /// <param name="logger"></param>
     public PermissionHandler(IAuthenticationSchemeProvider schemes, IHttpContextAccessor httpContextAccessor,
         IPermissionService permissionService, IUserService userService, ISettingService settingService,
-        IBrowserDetector browserDetector, ISearcher searcher, ITokenBlacklistService tokenBlacklistService,
+        IOnlineUserService onlineUserService, ITokenBlacklistService tokenBlacklistService,
         ILogger<PermissionHandler> logger)
     {
         _httpContextAccessor = httpContextAccessor;
@@ -59,8 +56,7 @@ public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
         _permissionService = permissionService;
         _settingService = settingService;
         _userService = userService;
-        _browserDetector = browserDetector;
-        _ipSearcher = searcher;
+        _onlineUserService = onlineUserService;
         _tokenBlacklistService = tokenBlacklistService;
         _logger = logger;
     }
@@ -116,8 +112,9 @@ public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
                         var nowTime = DateTime.Now.ToLocalTime();
                         if (expTime < nowTime)
                         {
-                            await App.Cache.RemoveAsync(GlobalConstants.CachePrefix.OnlineKey +
-                                                        App.GetService<IHttpUser>().JwtToken.ToMd5String16());
+                            // 过期 token 仍持有三段 claim，可还原在线缓存 key 清理对应条目
+                            await App.Cache.RemoveAsync(GlobalConstants.CachePrefix.BuildOnlineKey(
+                                App.HttpUser.Id, App.HttpUser.ApiVersion, App.HttpUser.DeviceId));
                             context.Fail();
                             return;
                         }
@@ -127,12 +124,13 @@ public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
 
                     #region 用户缓存信息是否已过期
 
-                    var loginUserInfo = await App.Cache.GetAsync<LoginUserInfo>(
-                        GlobalConstants.CachePrefix.OnlineKey +
-                        App.GetService<IHttpUser>().JwtToken.ToMd5String16());
+                    // 在线缓存 key 与登录写入侧（LoginResult）同一构造出处，三段均来自 JWT claim
+                    var onlineKey = GlobalConstants.CachePrefix.BuildOnlineKey(
+                        App.HttpUser.Id, App.HttpUser.ApiVersion, App.HttpUser.DeviceId);
+                    var loginUserInfo = await App.Cache.GetAsync<LoginUserInfo>(onlineKey);
                     if (loginUserInfo == null)
                     {
-                        var tokenMd5 = App.GetService<IHttpUser>().JwtToken.ToMd5String16();
+                        var tokenMd5 = App.HttpUser.JwtToken.ToMd5String16();
                         var tokenBlacklist = await _tokenBlacklistService.GetIQueryable(x => x.AccessToken == tokenMd5)
                             .FirstAsync();
                         if (tokenBlacklist.IsNotNull())
@@ -141,34 +139,25 @@ public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
                             return;
                         }
 
-                        var netUser = await _userService.GetInfoAsync(App.GetService<IHttpUser>().Id);
+                        var netUser = await _userService.GetInfoAsync(App.HttpUser.Id);
                         if (netUser.IsNull())
                         {
                             context.Fail();
                             return;
                         }
 
+                        // 缓存丢失兜底（Redis 清空 / 2h TTL 早于 JWT 过期）：复用登录侧 SaveLoginUserAsync
+                        // 构造在线信息，避免保留第二份手写 LoginUserInfo 构造再次漂移
                         var remoteIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "0.0.0.0";
-                        var onlineUser = new LoginUserInfo
-                        {
-                            UserId = netUser.Id,
-                            UserName = netUser.UserName,
-                            NickName = netUser.NickName,
-                            DeptId = netUser.DeptId,
-                            DeptName = netUser.Dept.Name,
-                            Ip = remoteIp,
-                            Address = _ipSearcher.Search(remoteIp),
-                            OperatingSystem = _browserDetector.Browser?.OS,
-                            DeviceType = _browserDetector.Browser?.DeviceType,
-                            BrowserName = _browserDetector.Browser?.Name,
-                            Version = _browserDetector.Browser?.Version,
-                            LoginTime = DateTime.Now,
-                            AccessToken = App.GetService<IHttpUser>().JwtToken
-                        };
-                        var onlineKey = onlineUser.AccessToken.ToMd5String16();
+                        var jwtUserInfo = await _onlineUserService.CreateJwtUserAsync(netUser, new List<string>());
+                        // 客户端类型为字符串，回退为 VersionEnum（与刷新链路 RefreshTokenAsync 处理一致）
+                        var fallbackVersion = Enum.TryParse<VersionEnum>(App.HttpUser.ApiVersion, out var cacheVersion)
+                            ? cacheVersion : VersionEnum.Def;
+                        var onlineUser = await _onlineUserService.SaveLoginUserAsync(
+                            jwtUserInfo, remoteIp, fallbackVersion, App.HttpUser.DeviceId);
+                        onlineUser.AccessToken = App.HttpUser.JwtToken;
                         var isTrue = await App.Cache.SetAsync(
-                            GlobalConstants.CachePrefix.OnlineKey + onlineKey, onlineUser, TimeSpan.FromHours(2),
-                            null);
+                            onlineKey, onlineUser, TimeSpan.FromHours(2), CacheExpireType.Absolute);
                         if (!isTrue)
                         {
                             context.Fail();
@@ -207,7 +196,12 @@ public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
 
                     #region 验证用户Url访问权限
 
-                    var urlAccessControlList = await _permissionService.GetUrlAccessControlAsync(App.GetService<IHttpUser>().Id);
+                    // 当前请求端（JWT claim 的客户端类型名），角色端范围判断的基准端
+                    var currentVersion = Enum.TryParse<VersionEnum>(App.HttpUser.ApiVersion, out var requestVersion)
+                        ? requestVersion
+                        : VersionEnum.Def;
+                    var urlAccessControlList = await _permissionService.GetUrlAccessControlAsync(
+                        App.HttpUser.Id, App.HttpUser.ApiVersion);
 
                     if (urlAccessControlList.Any() && !requestPath.IsNullOrEmpty())
                     {
@@ -224,8 +218,12 @@ public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
                     {
                         try
                         {
-                            var netUser = await _userService.GetInfoAsync(App.GetService<IHttpUser>().Id);
-                            var roleCodes = netUser.Roles.Select(x => x.AuthCode).ToList();
+                            var netUser = await _userService.GetInfoAsync(App.HttpUser.Id);
+                            // 角色端范围过滤：端范围为空表示全端生效（兼容存量角色），否则须包含当前请求端
+                            var roleCodes = netUser.Roles
+                                .Where(role => role.Versions.IsNullOrEmpty() ||
+                                               role.Versions.Contains(currentVersion))
+                                .Select(x => x.AuthCode).ToList();
                             if (context.Resource.IsNotNull())
                             {
                                 var endpointFeature = (IEndpointFeature)((DefaultHttpContext)context.Resource)
@@ -255,7 +253,8 @@ public class PermissionHandler : AuthorizationHandler<PermissionRequirement>
                         try
                         {
                             var authCodes =
-                                await _permissionService.GetAuthCodeAsync(App.GetService<IHttpUser>().Id);
+                                await _permissionService.GetAuthCodeAsync(
+                                    App.HttpUser.Id, App.HttpUser.ApiVersion);
                             if (context.Resource.IsNotNull())
                             {
                                 var endpointFeature = (IEndpointFeature)((DefaultHttpContext)context.Resource)

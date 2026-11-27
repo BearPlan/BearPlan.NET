@@ -48,5 +48,17 @@ namespace BearPlan.Entity.Core.System
         /// 文件大小
         /// </summary>
         public string Size { get; set; }
+
+        /// <summary>
+        /// 业务场景（上传时携带，用于追溯具体业务来源）
+        /// </summary>
+        [SugarColumn(IsNullable = true, Length = 50)]
+        public string Scene { get; set; } = string.Empty;
+
+        /// <summary>
+        /// 文件内容 MD5（小写 32 位；上传查重用，同一文件只存一份）
+        /// </summary>
+        [SugarColumn(IsNullable = true, Length = 32)]
+        public string Md5 { get; set; } = string.Empty;
     }
 }

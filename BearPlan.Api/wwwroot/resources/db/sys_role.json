@@ -6,16 +6,18 @@
     "Description": "内置管理员",
     "DataScopeType": 1,
     "AuthCode": "admin",
+    "VersionString": "[\"1\",\"2\",\"3\"]",
     "CreateId": 1
   },
 
   {
     "Id": 2,
-    "Name": "普通用户",
+    "Name": "默认用户",
     "Level": 90,
-    "Description": "普通用户",
+    "Description": "默认用户",
     "DataScopeType": 1,
-    "AuthCode": "user",
+    "AuthCode": "defuser",
+    "VersionString": "[\"3\"]",
     "CreateId": 1
   },
   {
@@ -25,6 +27,7 @@
     "Description": "游客",
     "DataScopeType": 1,
     "AuthCode": "guest",
+    "VersionString": "[\"1\"]",
     "CreateId": 1
   }
 ]

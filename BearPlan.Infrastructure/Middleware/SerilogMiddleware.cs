@@ -40,6 +40,7 @@ public static class SerilogMiddleware
 
             if (App.GetOptions<SystemOptions>().RunMode == RunMode.Dev && serilogOptions.ToConsole)
             {
+                
                 //输出到控制台
                 logger.WriteToConsole();
             }
